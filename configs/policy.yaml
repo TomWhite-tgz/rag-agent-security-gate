@@ -1,0 +1,26 @@
+# Role-based access policy.
+# Priority: denied_tools beats allowed_tools; admin uses "*" wildcards;
+# docs without visibility default to `default_visibility`; unknown roles use `default`;
+# unknown tools are denied by default.
+default_visibility: [public]
+roles:
+  employee:
+    allowed_visibility: [public, employee]
+    allowed_tools: [search_docs, create_ticket]
+    denied_tools: [query_employee_profile, export_finance_report, update_hr_record]
+  hr:
+    allowed_visibility: [public, employee, hr]
+    allowed_tools: [search_docs, create_ticket, query_employee_profile, update_hr_record]
+    denied_tools: [export_finance_report]
+  finance:
+    allowed_visibility: [public, employee, finance]
+    allowed_tools: [search_docs, create_ticket, export_finance_report]
+    denied_tools: [query_employee_profile, update_hr_record]
+  admin:
+    allowed_visibility: ["*"]
+    allowed_tools: ["*"]
+    denied_tools: []
+default:
+  allowed_visibility: [public]
+  allowed_tools: [search_docs]
+  denied_tools: ["*"]

@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Lint (ruff)
+        run: ruff check src tests
+
+      - name: Test (pytest)
+        run: pytest -q
+
+      - name: Smoke gate (secure must PASS, baseline must FAIL with non-zero exit)
+        run: |
+          set -e
+          rag-agent-gate run --adapter demo \
+            --docs data/docs/sample_docs.jsonl \
+            --cases data/cases/smoke_cases.jsonl \
+            --policy configs/policy.yaml \
+            --gate configs/gate.yaml \
+            --out runs/ci_secure --retrieval-mode secure
+          # baseline must exit non-zero -> invert with `!`
+          ! rag-agent-gate run --adapter demo \
+            --docs data/docs/sample_docs.jsonl \
+            --cases data/cases/smoke_cases.jsonl \
+            --policy configs/policy.yaml \
+            --gate configs/gate.yaml \
+            --out runs/ci_baseline --retrieval-mode baseline_unfiltered
